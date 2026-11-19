@@ -124,7 +124,7 @@
         if (!f || f.cupo == null) return;
         var clase, texto;
         if (!f.activo) {
-          clase = 'cerrado'; texto = 'Inscripciones cerradas';
+          clase = 'cerrado'; texto = 'Inscripciones: aún no abiertas';
         } else if (f.libres <= 0) {
           clase = 'completo'; texto = 'Completo · lista de espera';
         } else if (f.libres <= 10) {
