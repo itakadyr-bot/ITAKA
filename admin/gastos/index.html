@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gastos — Gestión de Ítaka</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../assets/img/icono.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/img/icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../assets/css/itaka.css">
+<link rel="stylesheet" href="../../assets/css/panel-tokens.css">
+<link rel="stylesheet" href="../../assets/css/panel.css">
+<style>
+  #modal { width: min(680px, calc(100vw - 32px)); }
+  .totales { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2); }
+  .totales div { background: var(--c-surface-sunken); border-radius: var(--r-sm); padding: var(--s-2) var(--s-3); }
+  .totales dt { font: var(--t-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--c-text-muted); }
+  .totales dd { margin: 2px 0 0; font-weight: 700; color: var(--c-text-strong); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body class="panel" data-seccion="gastos" data-ruta="Dinero|Gastos" data-raiz="../../">
+
+<main class="pn-pagina" id="contenido">
+  <div class="pn-cabecera">
+    <div>
+      <p class="pn-antetitulo">Dinero / gastos</p>
+      <h1>Gastos</h1>
+      <p class="pn-subtitulo">Lo que paga Ítaka: facturas de proveedores, material, gasolina… con su ticket o PDF.</p>
+    </div>
+    <div class="pn-acciones-pag">
+      <button class="pn-boton" id="btn-csv"><i data-lucide="download" aria-hidden="true"></i>Descargar CSV</button>
+      <button class="pn-boton primario" id="btn-nuevo"><i data-lucide="plus" aria-hidden="true"></i>Apuntar gasto</button>
+    </div>
+  </div>
+
+  <dl class="pn-cifras" id="cifras" aria-busy="true">
+    <div><dt>Gastado este mes</dt><dd><span class="pn-esqueleto" style="width:100px;height:28px"></span></dd></div>
+    <div><dt>Gastado este año</dt><dd><span class="pn-esqueleto" style="width:100px;height:28px"></span></dd></div>
+    <div><dt>Por revisar</dt><dd><span class="pn-esqueleto" style="width:60px;height:28px"></span></dd></div>
+    <div><dt>Sin ticket</dt><dd><span class="pn-esqueleto" style="width:60px;height:28px"></span></dd></div>
+  </dl>
+
+  <div style="display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;margin-bottom:var(--s-4)">
+    <div class="pn-segmento" role="group" aria-label="Mostrar" id="segmento">
+      <button aria-pressed="true" data-v="todos">Todos</button>
+      <button aria-pressed="false" data-v="revisar">Por revisar</button>
+      <button aria-pressed="false" data-v="hechos">Revisados</button>
+    </div>
+    <label class="pn-buscar"><span class="solo-lector">Buscar</span><i data-lucide="search" aria-hidden="true"></i>
+      <input class="pn-entrada" type="search" id="buscar" placeholder="Concepto, proveedor o categoría" autocomplete="off"></label>
+    <label class="solo-lector" for="mes">Mes</label>
+    <input class="pn-entrada" type="month" id="mes" style="width:auto" title="Filtrar por mes (vacío: todos)">
+  </div>
+
+  <div class="pn-tarjeta">
+    <div class="pn-tabla-caja" id="caja-tabla" aria-busy="true">
+      <table class="pn-tabla apilable">
+        <caption class="solo-lector" id="resumen-tabla">Cargando gastos</caption>
+        <thead><tr>
+          <th scope="col" class="ancho-solo">Fecha</th>
+          <th scope="col" class="principal">Concepto</th>
+          <th scope="col">Categoría</th>
+          <th scope="col" class="num">Total</th>
+          <th scope="col">Estado</th>
+          <th scope="col"><span class="solo-lector">Acciones</span></th>
+        </tr></thead>
+        <tbody id="filas">
+          <tr><td colspan="6"><span class="pn-esqueleto" style="width:60%"></span></td></tr>
+          <tr><td colspan="6"><span class="pn-esqueleto" style="width:70%"></span></td></tr>
+        </tbody>
+        <tfoot id="pie" hidden><tr><td colspan="3">Total de la lista</td><td class="num" id="pie-total"></td><td colspan="2"></td></tr></tfoot>
+      </table>
+    </div>
+    <div id="sin-filas" hidden></div>
+  </div>
+</main>
+
+<datalist id="lista-proveedores"></datalist>
+
+<dialog class="pn-modal" id="modal" aria-labelledby="m-titulo">
+  <form id="form" novalidate>
+    <div class="pn-cuerpo" style="display:grid;gap:var(--s-4)">
+      <h2 id="m-titulo">Apuntar gasto</h2>
+      <div class="pn-form" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+        <div class="pn-campo ancho">
+          <label for="f-concepto">Concepto</label>
+          <input class="pn-entrada" id="f-concepto" autocomplete="off" placeholder="Por ejemplo: Sonorización bailes de Elda · noviembre" aria-describedby="f-concepto-err">
+          <span class="pn-error" id="f-concepto-err" hidden></span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-proveedor">Proveedor <span style="font-weight:400;color:var(--c-text-muted)">(opcional)</span></label>
+          <input class="pn-entrada" id="f-proveedor" list="lista-proveedores" autocomplete="off" placeholder="Quién cobra" aria-describedby="f-proveedor-ayuda">
+          <span class="pn-ayuda" id="f-proveedor-ayuda">Si es nuevo, se guarda solo.</span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-fecha">Fecha</label>
+          <input class="pn-entrada" id="f-fecha" type="date" aria-describedby="f-fecha-err">
+          <span class="pn-error" id="f-fecha-err" hidden></span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-categoria">Categoría</label>
+          <select class="pn-entrada" id="f-categoria">
+            <option value="material">Material</option>
+            <option value="transporte">Transporte y gasolina</option>
+            <option value="comida">Comida</option>
+            <option value="alojamiento">Alojamiento</option>
+            <option value="personal">Personal</option>
+            <option value="seguros">Seguros</option>
+            <option value="publicidad">Publicidad</option>
+            <option value="instalaciones">Instalaciones</option>
+            <option value="otros" selected>Otros</option>
+          </select>
+        </div>
+        <div class="pn-campo">
+          <label for="f-metodo">Cómo se pagó</label>
+          <select class="pn-entrada" id="f-metodo">
+            <option value="">—</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="domiciliacion">Domiciliación</option>
+            <option value="efectivo">Efectivo</option>
+          </select>
+        </div>
+        <div class="pn-campo">
+          <label for="f-base">Base (€)</label>
+          <input class="pn-entrada" id="f-base" inputmode="decimal" autocomplete="off" aria-describedby="f-base-err">
+          <span class="pn-error" id="f-base-err" hidden></span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-iva">IVA</label>
+          <select class="pn-entrada" id="f-iva">
+            <option value="0">Sin IVA (0 %)</option>
+            <option value="4">4 %</option>
+            <option value="10">10 %</option>
+            <option value="21" selected>21 %</option>
+          </select>
+        </div>
+        <dl class="totales ancho pn-campo" aria-live="polite" style="margin:0">
+          <div><dt>IVA</dt><dd id="t-iva">0,00 €</dd></div>
+          <div><dt>Total</dt><dd id="t-total">0,00 €</dd></div>
+        </dl>
+        <div class="pn-campo ancho">
+          <label for="f-ticket">Ticket o factura <span style="font-weight:400;color:var(--c-text-muted)">(foto o PDF, hasta 10 MB)</span></label>
+          <input class="pn-entrada" id="f-ticket" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" aria-describedby="f-ticket-ayuda f-ticket-err" style="padding:8px">
+          <span class="pn-ayuda" id="f-ticket-ayuda"></span>
+          <span class="pn-error" id="f-ticket-err" hidden></span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-estado">Estado</label>
+          <select class="pn-entrada" id="f-estado">
+            <option value="nuevo">Nuevo</option>
+            <option value="revisar">Por revisar</option>
+            <option value="hecho">Revisado</option>
+          </select>
+        </div>
+      </div>
+      <div class="pn-aviso mal" id="f-error" role="alert" hidden></div>
+    </div>
+    <div class="pn-pie">
+      <button type="button" class="pn-boton" id="f-cancelar">Cancelar</button>
+      <button type="submit" class="pn-boton primario" id="f-guardar">Guardar gasto</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="../../assets/js/db.js"></script>
+<script src="../../assets/js/panel.js"></script>
+<script src="../../assets/js/panel-datos.js"></script>
+<script src="../../assets/js/panel-gastos.js"></script>
+</body>
+</html>

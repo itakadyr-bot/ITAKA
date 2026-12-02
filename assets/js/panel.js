@@ -38,11 +38,11 @@
   ];
   var GRUPOS = [
     { titulo: 'Equipo', enlaces: [
-      { id: 'equipo', texto: 'Monitores', href: 'admin/equipo/', pronto: true }
+      { id: 'equipo', texto: 'Monitores', href: 'admin/equipo/' }
     ] },
     { titulo: 'Dinero', enlaces: [
       { id: 'facturas', texto: 'Facturas', href: 'admin/facturas/' },
-      { id: 'gastos', texto: 'Gastos', href: 'admin/gastos/', pronto: true }
+      { id: 'gastos', texto: 'Gastos', href: 'admin/gastos/' }
     ] },
     { titulo: 'Web', enlaces: [
       { id: 'campamentos', texto: 'Listas de campamentos', href: 'admin/' }

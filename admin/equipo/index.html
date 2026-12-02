@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitores — Gestión de Ítaka</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../assets/img/icono.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/img/icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../assets/css/itaka.css">
+<link rel="stylesheet" href="../../assets/css/panel-tokens.css">
+<link rel="stylesheet" href="../../assets/css/panel.css">
+<style>
+  #modal { width: min(640px, calc(100vw - 32px)); }
+  .titus { display: flex; flex-wrap: wrap; gap: 4px; }
+</style>
+</head>
+<body class="panel" data-seccion="equipo" data-ruta="Equipo|Monitores" data-raiz="../../">
+
+<main class="pn-pagina" id="contenido">
+  <div class="pn-cabecera">
+    <div>
+      <p class="pn-antetitulo">Equipo / monitores</p>
+      <h1>Monitores</h1>
+      <p class="pn-subtitulo">Quién trabaja en Ítaka, su contacto y su certificado de delitos sexuales (LOPIVI).</p>
+    </div>
+    <div class="pn-acciones-pag">
+      <button class="pn-boton primario" id="btn-nuevo"><i data-lucide="plus" aria-hidden="true"></i>Añadir monitor</button>
+    </div>
+  </div>
+
+  <dl class="pn-cifras" id="cifras" aria-busy="true">
+    <div><dt>En plantilla</dt><dd><span class="pn-esqueleto" style="width:50px;height:28px"></span></dd></div>
+    <div><dt>Certificado al día</dt><dd><span class="pn-esqueleto" style="width:50px;height:28px"></span></dd></div>
+    <div><dt>Sin certificado</dt><dd><span class="pn-esqueleto" style="width:50px;height:28px"></span></dd></div>
+    <div><dt>Bajas</dt><dd><span class="pn-esqueleto" style="width:50px;height:28px"></span></dd></div>
+  </dl>
+
+  <div id="aviso-lopivi"></div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center;margin-bottom:var(--s-4)">
+    <div class="pn-segmento" role="group" aria-label="Mostrar" id="segmento">
+      <button aria-pressed="true" data-v="activos">En plantilla</button>
+      <button aria-pressed="false" data-v="bajas">Bajas</button>
+      <button aria-pressed="false" data-v="todos">Todos</button>
+    </div>
+    <label class="pn-buscar"><span class="solo-lector">Buscar</span><i data-lucide="search" aria-hidden="true"></i>
+      <input class="pn-entrada" type="search" id="buscar" placeholder="Nombre, actividad o titulación" autocomplete="off"></label>
+  </div>
+
+  <div class="pn-tarjeta">
+    <div class="pn-tabla-caja" id="caja-tabla" aria-busy="true">
+      <table class="pn-tabla apilable">
+        <caption class="solo-lector" id="resumen-tabla">Cargando monitores</caption>
+        <thead><tr>
+          <th scope="col" class="principal">Monitor</th>
+          <th scope="col">Contacto</th>
+          <th scope="col" class="ancho-solo">Titulaciones</th>
+          <th scope="col">Certificado de delitos</th>
+          <th scope="col"><span class="solo-lector">Acciones</span></th>
+        </tr></thead>
+        <tbody id="filas">
+          <tr><td colspan="5"><span class="pn-esqueleto" style="width:60%"></span></td></tr>
+          <tr><td colspan="5"><span class="pn-esqueleto" style="width:70%"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="sin-filas" hidden></div>
+  </div>
+</main>
+
+<dialog class="pn-modal" id="modal" aria-labelledby="m-titulo">
+  <form id="form" novalidate>
+    <div class="pn-cuerpo" style="display:grid;gap:var(--s-4)">
+      <h2 id="m-titulo">Añadir monitor</h2>
+      <div class="pn-form" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+        <div class="pn-campo ancho">
+          <label for="f-nombre">Nombre y apellidos</label>
+          <input class="pn-entrada" id="f-nombre" autocomplete="off" aria-describedby="f-nombre-err">
+          <span class="pn-error" id="f-nombre-err" hidden></span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-dni">DNI <span style="font-weight:400;color:var(--c-text-muted)">(opcional)</span></label>
+          <input class="pn-entrada" id="f-dni" autocomplete="off">
+        </div>
+        <div class="pn-campo">
+          <label for="f-telefono">Teléfono <span style="font-weight:400;color:var(--c-text-muted)">(opcional)</span></label>
+          <input class="pn-entrada" id="f-telefono" type="tel" autocomplete="off">
+        </div>
+        <div class="pn-campo ancho">
+          <label for="f-email">Email <span style="font-weight:400;color:var(--c-text-muted)">(opcional)</span></label>
+          <input class="pn-entrada" id="f-email" type="email" autocomplete="off" aria-describedby="f-email-err">
+          <span class="pn-error" id="f-email-err" hidden></span>
+        </div>
+        <div class="pn-campo ancho">
+          <label for="f-titulaciones">Titulaciones <span style="font-weight:400;color:var(--c-text-muted)">(separadas por comas)</span></label>
+          <input class="pn-entrada" id="f-titulaciones" autocomplete="off" placeholder="Por ejemplo: TAFAD, Socorrismo, Monitor de ocio" aria-describedby="f-titulaciones-ayuda">
+          <span class="pn-ayuda" id="f-titulaciones-ayuda"></span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-certificado">Certificado de delitos</label>
+          <input class="pn-entrada" id="f-certificado" type="date" aria-describedby="f-certificado-ayuda">
+          <span class="pn-ayuda" id="f-certificado-ayuda">La fecha del certificado que entregó.</span>
+        </div>
+        <div class="pn-campo">
+          <label for="f-activo">Situación</label>
+          <select class="pn-entrada" id="f-activo">
+            <option value="si">En plantilla</option>
+            <option value="no">De baja</option>
+          </select>
+        </div>
+        <div class="pn-campo ancho">
+          <label for="f-notas">Notas <span style="font-weight:400;color:var(--c-text-muted)">(opcional)</span></label>
+          <input class="pn-entrada" id="f-notas" autocomplete="off" placeholder="Qué lleva, horario, lo que convenga recordar">
+        </div>
+      </div>
+      <div class="pn-aviso mal" id="f-error" role="alert" hidden></div>
+    </div>
+    <div class="pn-pie">
+      <button type="button" class="pn-boton" id="f-cancelar">Cancelar</button>
+      <button type="submit" class="pn-boton primario" id="f-guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="../../assets/js/db.js"></script>
+<script src="../../assets/js/panel.js"></script>
+<script src="../../assets/js/panel-datos.js"></script>
+<script src="../../assets/js/panel-equipo.js"></script>
+</body>
+</html>
